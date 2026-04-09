@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Sign In — Deep Fake Audio and Video Detection{% endblock %}
+{% block content %}
+
+<div class="auth-container">
+  <div class="auth-left">
+    <div class="auth-brand">
+      <div class="auth-logo-icon">🔍</div>
+      <h1>Deep Fake Audio and Video Detection</h1>
+      <p>Advanced forensic analysis system for detecting AI-generated and manipulated media.</p>
+    </div>
+    <div class="auth-features">
+      <div class="af-item"><span class="af-icon">🎙️</span><div><strong>Audio Analysis</strong><br>Spectral entropy, prosody patterns, voice cloning detection</div></div>
+      <div class="af-item"><span class="af-icon">🎬</span><div><strong>Video Analysis</strong><br>GAN fingerprinting, landmark drift, lip-sync offset detection</div></div>
+      <div class="af-item"><span class="af-icon">📊</span><div><strong>Detailed Reports</strong><br>Confidence scoring, risk levels, and forensic recommendations</div></div>
+      <div class="af-item"><span class="af-icon">🔒</span><div><strong>Secure & Private</strong><br>Files never leave your server. Local analysis only.</div></div>
+    </div>
+  </div>
+
+  <div class="auth-right">
+    <div class="auth-card">
+      <div class="auth-card-header">
+        <h2>Welcome Back</h2>
+        <p>Sign in to your account to continue</p>
+      </div>
+
+      {% if error %}
+      <div class="auth-error">⚠ {{ error }}</div>
+      {% endif %}
+
+      <form method="POST" action="{{ url_for('login') }}" class="auth-form">
+        <div class="field-group">
+          <label class="field-label">Gmail Address</label>
+          <div class="field-wrap">
+            <span class="field-icon">✉</span>
+            <input type="email" name="email" class="field-input" placeholder="yourname@gmail.com" required autocomplete="email"/>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Password</label>
+          <div class="field-wrap">
+            <span class="field-icon">🔑</span>
+            <input type="password" name="password" class="field-input" placeholder="Enter your password" required autocomplete="current-password"/>
+          </div>
+        </div>
+        <button type="submit" class="btn-auth">Sign In</button>
+      </form>
+
+      <div class="auth-divider"><span>Don't have an account?</span></div>
+      <a href="{{ url_for('register') }}" class="btn-auth-outline">Create Account with Gmail</a>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

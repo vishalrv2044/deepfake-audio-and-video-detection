@@ -1,0 +1,73 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Distribution / packaging
+.Python
+env/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+.installed.cfg
+*.egg-info/
+.egg
+
+# Virtual environments
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+.env
+
+# Instance folder for Flask applications
+instance/
+
+# Flask session
+.flask_session/
+
+# Model checkpoints and weights
+*.pt
+*.pth
+*.h5
+*.keras
+models/
+model/
+checkpoints/
+
+# Datasets and large assets
+dataset/
+fake-real-audio/
+real and fake face/
+spectrogram/
+video data set/
+test_samples/
+*.mp3
+*.mp4
+*.wav
+*.avi
+*.jpg
+*.jpeg
+*.png
+!static/
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db

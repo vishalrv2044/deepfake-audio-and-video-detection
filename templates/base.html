@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}Deep Fake Audio and Video Detection{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}"/>
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+{% if session.user_id %}
+<nav class="navbar">
+  <div class="nav-inner">
+    <a href="{{ url_for('dashboard') }}" class="nav-brand">
+      <span class="brand-icon">🔍</span>
+      <div>
+        <div class="brand-title">Deep Fake Audio and Video Detection</div>
+        <div class="brand-sub">Forensic Analysis System</div>
+      </div>
+    </a>
+    <div class="nav-links">
+      <a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">Dashboard</a>
+      <a href="{{ url_for('analyze') }}"   class="nav-link {% if request.endpoint == 'analyze' %}active{% endif %}">Analyze</a>
+      <a href="{{ url_for('history') }}"   class="nav-link {% if request.endpoint == 'history' %}active{% endif %}">History</a>
+    </div>
+    <div class="nav-user">
+      <a href="{{ url_for('profile') }}" class="user-chip">
+        <div class="user-avatar">{{ session.username[0].upper() }}</div>
+        <span>{{ session.username }}</span>
+      </a>
+      <a href="{{ url_for('logout') }}" class="nav-logout">Sign Out</a>
+    </div>
+  </div>
+</nav>
+{% endif %}
+
+<main class="{% if not session.user_id %}auth-main{% endif %}">
+  {% block content %}{% endblock %}
+</main>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

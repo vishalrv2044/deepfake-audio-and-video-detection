@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Result #{{ analysis['id'] }} — Deep Fake Audio and Video Detection{% endblock %}
+{% block content %}
+<div class="page-wrap">
+  <div class="page-header">
+    <div>
+      <div class="page-label">ANALYSIS RESULT</div>
+      <h1 class="page-title">{{ analysis['filename'] }}</h1>
+      <p class="page-sub">{{ analysis['media_type'].upper() }} · {{ (analysis['file_size']/1048576)|round(2) }} MB · {{ analysis['created_at'][:16].replace('T',' ') }}</p>
+    </div>
+    <a href="{{ url_for('analyze') }}" class="btn-primary">+ New Analysis</a>
+  </div>
+
+  {% set vc = {'DEEPFAKE':'fake','AUTHENTIC':'real','INCONCLUSIVE':'uncertain'} %}
+  {% set vi = {'DEEPFAKE':'🚨','AUTHENTIC':'✅','INCONCLUSIVE':'⚠️'} %}
+  {% set cl = vc.get(analysis['verdict'],'uncertain') %}
+
+  <!-- Verdict Banner -->
+  <div class="verdict-banner vb-{{ cl }}">
+    <div class="vb-icon">{{ vi.get(analysis['verdict'],'❓') }}</div>
+    <div class="vb-info">
+      <div class="vb-tag">Overall Verdict</div>
+      <div class="vb-name">{{ analysis['verdict'] }}</div>
+      <div class="vb-conf">{{ analysis['confidence'] }}% confidence · Risk Level: {{ analysis['risk_level'] }}</div>
+      <div class="conf-bar"><div class="conf-fill cf-{{ cl }}" style="width:{{ analysis['confidence'] }}%"></div></div>
+    </div>
+  </div>
+
+  <!-- Score Cards -->
+  <div class="score-row" style="margin-top:20px">
+    {% set riskCls = 'good' if analysis['risk_level']=='LOW' else ('bad' if analysis['risk_level'] in ['HIGH','CRITICAL'] else 'mid') %}
+    <div class="score-card">
+      <div class="sc-lbl">{{ '🎙️ Audio' if analysis['media_type']=='audio' else '🎬 Video' }}</div>
+      <div class="sc-val {{ 'good' if cl=='real' else ('bad' if cl=='fake' else 'mid') }}">{{ analysis['verdict'] }}</div>
+      <div class="sc-sub">{{ analysis['confidence'] }}% confidence</div>
+    </div>
+    <div class="score-card">
+      <div class="sc-lbl">Risk Level</div>
+      <div class="sc-val {{ riskCls }}">{{ analysis['risk_level'] }}</div>
+      <div class="sc-sub">Threat assessment</div>
+    </div>
+    <div class="score-card">
+      <div class="sc-lbl">Analyzed By</div>
+      <div class="sc-val" style="font-size:16px">{{ user['username'] }}</div>
+      <div class="sc-sub">{{ analysis['created_at'][:10] }}</div>
+    </div>
+  </div>
+
+  <!-- Indicators -->
+  {% if report.indicators %}
+  <div class="section-title-sm" style="margin-top:24px">Detection Indicators</div>
+  <div class="ind-block">
+    {% for ind in report.indicators %}
+    <div class="ind-row"><span class="ind-arr">›</span>{{ ind }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Metrics -->
+  {% if report.metrics %}
+  <div class="section-title-sm" style="margin-top:20px">Technical Metrics</div>
+  <div class="metrics-tbl">
+    <div class="mt-head"><div>Metric</div><div>Value</div><div>Status</div></div>
+    {% for m in report.metrics %}
+    <div class="mt-row">
+      <div class="mt-key">{{ m.label }}</div>
+      <div class="mt-val">{{ m.value }}</div>
+      <div class="mt-flag f-{{ m.flag.lower() }}">{{ m.flag }}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Report -->
+  {% if report.report %}
+  <div class="section-title-sm" style="margin-top:20px">Forensic Report</div>
+  <div class="report-block" style="white-space:pre-wrap">{{ report.report }}</div>
+  {% endif %}
+
+  <!-- Recommendations -->
+  {% if report.recs %}
+  <div class="section-title-sm" style="margin-top:20px">Recommendations</div>
+  <div class="recs-block">
+    {% for rec in report.recs %}
+    <div class="rec-row"><div class="rec-num">0{{ loop.index }}</div><div>{{ rec }}</div></div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="disclaimer-bar" style="margin-top:20px">⚠ This analysis uses forensic heuristics based on file metadata. For definitive results, combine with frame-level ML deepfake detection tools.</div>
+
+  <div style="margin-top:20px; display:flex; gap:12px;">
+    <a href="{{ url_for('history') }}" class="btn-outline">← Back to History</a>
+    <a href="{{ url_for('analyze') }}" class="btn-primary">Analyze Another File</a>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+// Add enumerate support for Jinja2 - already handled server side
+</script>
+{% endblock %}

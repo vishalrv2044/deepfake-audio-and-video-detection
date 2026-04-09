@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Profile — Deep Fake Audio and Video Detection{% endblock %}
+{% block content %}
+<div class="page-wrap" style="max-width:700px">
+  <div class="page-header">
+    <div>
+      <div class="page-label">PROFILE</div>
+      <h1 class="page-title">{{ user['username'] }}</h1>
+      <p class="page-sub">{{ user['email'] }}</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Account Details</div>
+    <div class="profile-grid">
+      <div class="profile-avatar">{{ user['username'][0].upper() }}</div>
+      <div class="profile-info">
+        <div class="profile-name">{{ user['username'] }}</div>
+        <div class="profile-email">{{ user['email'] }}</div>
+        <div class="profile-meta">Member since {{ user['created_at'][:10] }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats-row" style="margin-top:20px">
+    <div class="stat-card"><div class="stat-num blue">{{ stats['total'] or 0 }}</div><div class="stat-label">Total Analyzed</div></div>
+    <div class="stat-card"><div class="stat-num red">{{ stats['fakes'] or 0 }}</div><div class="stat-label">Deepfakes Found</div></div>
+    <div class="stat-card"><div class="stat-num green">{{ stats['authentic'] or 0 }}</div><div class="stat-label">Authentic</div></div>
+    <div class="stat-card"><div class="stat-num yellow">{{ stats['inconclusive'] or 0 }}</div><div class="stat-label">Inconclusive</div></div>
+  </div>
+
+  <div style="margin-top:24px; display:flex; gap:12px;">
+    <a href="{{ url_for('dashboard') }}" class="btn-outline">← Dashboard</a>
+    <a href="{{ url_for('logout') }}" class="btn-danger">Sign Out</a>
+  </div>
+</div>
+{% endblock %}

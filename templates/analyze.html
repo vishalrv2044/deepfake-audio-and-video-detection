@@ -1,0 +1,347 @@
+{% extends "base.html" %}
+{% block title %}Analyze — Deep Fake Audio and Video Detection{% endblock %}
+{% block content %}
+
+<div class="page-wrap">
+  <div class="page-header">
+    <div>
+      <div class="page-label">ANALYSIS</div>
+      <h1 class="page-title">Deep Fake Audio and Video Detection</h1>
+      <p class="page-sub">Upload an audio or video file to scan for AI-generated or manipulated content</p>
+    </div>
+  </div>
+
+  <div class="analyze-layout">
+    <!-- Upload Panel -->
+    <div class="upload-panel">
+
+      <div class="card">
+        <div class="card-label">Upload File</div>
+
+        <div class="drop-zone" id="dropZone">
+          <div class="dz-content" id="dzContent">
+            <div class="dz-icon-wrap">
+              <span class="dz-big-icon">📁</span>
+            </div>
+            <div class="dz-title">Drop your file here</div>
+            <div class="dz-subtitle">or click to browse files</div>
+            <div class="dz-formats">
+              <span class="fmt-badge audio">🎙 MP3 WAV FLAC OGG M4A AAC</span>
+              <span class="fmt-badge video">🎬 MP4 MOV AVI WEBM MKV</span>
+            </div>
+          </div>
+          <div class="dz-file-info" id="dzFileInfo" style="display:none">
+            <div class="dz-file-icon" id="dzFileIcon">📄</div>
+            <div class="dz-file-details">
+              <div class="dz-file-name" id="dzFileName"></div>
+              <div class="dz-file-meta" id="dzFileMeta"></div>
+            </div>
+            <button class="dz-remove" onclick="removeFile()" title="Remove">✕</button>
+          </div>
+          <input type="file" id="fileInput" accept="audio/*,video/*" style="display:none" onchange="fileSelected(this)"/>
+        </div>
+
+        <div id="formatError" class="format-error" style="display:none"></div>
+      </div>
+
+      <!-- Options -->
+      <div class="card">
+        <div class="card-label">Analysis Options</div>
+        <div class="options-grid">
+          <label class="opt-item">
+            <input type="checkbox" id="optDetailed" checked/>
+            <div class="opt-box">
+              <div class="opt-name">Detailed Forensic Report</div>
+              <div class="opt-desc">Full multi-paragraph analysis</div>
+            </div>
+          </label>
+          <label class="opt-item">
+            <input type="checkbox" id="optMetrics" checked/>
+            <div class="opt-box">
+              <div class="opt-name">Technical Metrics</div>
+              <div class="opt-desc">Signal-level measurements</div>
+            </div>
+          </label>
+          <label class="opt-item">
+            <input type="checkbox" id="optRecs" checked/>
+            <div class="opt-box">
+              <div class="opt-name">Recommendations</div>
+              <div class="opt-desc">Next steps based on findings</div>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <button class="btn-run" id="runBtn" onclick="runAnalysis()" disabled>
+        <span id="runLabel">▶  RUN ANALYSIS</span>
+      </button>
+    </div>
+
+    <!-- Results Panel -->
+    <div class="results-panel" id="resultsPanel">
+
+      <!-- Empty -->
+      <div class="empty-card tall" id="emptyState">
+        <div class="empty-icon">🔬</div>
+        <div class="empty-title">Awaiting Upload</div>
+        <p>Select an audio or video file to begin forensic deepfake analysis.</p>
+        <div class="method-list">
+          <div class="method-item">🎵 <strong>Audio</strong> — Spectral entropy · Prosody variance · Noise floor · Voice cloning markers</div>
+          <div class="method-item">🎞️ <strong>Video</strong> — GAN fingerprinting · Landmark drift · Blink rate · Lip sync offset</div>
+        </div>
+      </div>
+
+      <!-- Progress -->
+      <div id="progressWrap" style="display:none" class="card">
+        <div class="prog-header">
+          <div class="spinner"></div>
+          <div class="prog-title" id="progTitle">Initializing...</div>
+        </div>
+        <div class="step-list" id="stepList"></div>
+        <canvas id="waveCanvas" height="72" style="display:none; width:100%; margin-top:20px; border-radius:4px;"></canvas>
+      </div>
+
+      <!-- Error -->
+      <div id="errorWrap" class="error-card" style="display:none"></div>
+
+      <!-- Results injected here -->
+      <div id="resultsWrap"></div>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+// ── DRAG & DROP ──────────────────────────────────────────────────────────
+const dropZone = document.getElementById('dropZone');
+dropZone.addEventListener('click', () => document.getElementById('fileInput').click());
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('dragover');
+  const f = e.dataTransfer.files[0];
+  if (f) applyFile(f);
+});
+
+let selectedFile = null;
+
+function fileSelected(input) { if (input.files[0]) applyFile(input.files[0]); }
+
+function applyFile(f) {
+  const AUDIO = /\.(mp3|wav|flac|ogg|m4a|aac)$/i;
+  const VIDEO = /\.(mp4|mov|avi|webm|mkv)$/i;
+  const errEl = document.getElementById('formatError');
+
+  if (!AUDIO.test(f.name) && !VIDEO.test(f.name)) {
+    errEl.textContent = '⚠ Unsupported file format. Please upload audio (MP3/WAV/FLAC/OGG/M4A/AAC) or video (MP4/MOV/AVI/WEBM/MKV).';
+    errEl.style.display = 'block'; return;
+  }
+  errEl.style.display = 'none';
+  selectedFile = f;
+
+  const isAudio = AUDIO.test(f.name);
+  const sizeMB  = (f.size / 1048576).toFixed(2);
+
+  document.getElementById('dzContent').style.display  = 'none';
+  document.getElementById('dzFileInfo').style.display = 'flex';
+  document.getElementById('dzFileIcon').textContent   = isAudio ? '🎵' : '🎞️';
+  document.getElementById('dzFileName').textContent   = f.name;
+  document.getElementById('dzFileMeta').textContent   = (isAudio ? 'AUDIO' : 'VIDEO') + ' · ' + sizeMB + ' MB';
+  dropZone.classList.add('has-file');
+  document.getElementById('runBtn').disabled = false;
+}
+
+function removeFile() {
+  selectedFile = null;
+  document.getElementById('dzContent').style.display  = 'block';
+  document.getElementById('dzFileInfo').style.display = 'none';
+  dropZone.classList.remove('has-file');
+  document.getElementById('fileInput').value = '';
+  document.getElementById('runBtn').disabled = true;
+}
+
+// ── STEPS ────────────────────────────────────────────────────────────────
+const STEPS = [
+  'Reading file metadata & container info',
+  'Extracting signal characteristics',
+  'Computing spectral & temporal features',
+  'Running forensic heuristic analysis',
+  'Generating verdict & confidence report',
+];
+
+function renderSteps() {
+  document.getElementById('stepList').innerHTML = STEPS.map((s, i) => `
+    <div class="step-item" id="st${i}">
+      <div class="snum" id="sn${i}">0${i+1}</div>
+      <div class="stxt">${s}</div>
+      <div class="sbar"><div class="sfill" id="sf${i}"></div></div>
+    </div>`).join('');
+}
+
+function activateStep(i, ms) {
+  return new Promise(res => {
+    const el = document.getElementById('st'+i);
+    const fill = document.getElementById('sf'+i);
+    if (!el) { res(); return; }
+    el.classList.add('active');
+    setTimeout(() => fill.style.width = '100%', 60);
+    setTimeout(() => {
+      el.classList.remove('active'); el.classList.add('done');
+      document.getElementById('sn'+i).textContent = '✓'; res();
+    }, ms + 80);
+  });
+}
+
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+// ── WAVEFORM ─────────────────────────────────────────────────────────────
+function drawWave(isFake) {
+  const c = document.getElementById('waveCanvas');
+  c.style.display = 'block';
+  c.width = c.offsetWidth || 600;
+  const ctx = c.getContext('2d'), W = c.width, H = 72;
+  ctx.clearRect(0, 0, W, H);
+  const g = ctx.createLinearGradient(0,0,W,0);
+  if (isFake) { g.addColorStop(0,'#ff4560'); g.addColorStop(.5,'#ff8c00'); g.addColorStop(1,'#ff4560'); }
+  else        { g.addColorStop(0,'#3ecfff'); g.addColorStop(.5,'#00e88f'); g.addColorStop(1,'#3ecfff'); }
+  ctx.fillStyle = g;
+  for (let i = 0; i < 88; i++) {
+    const h = isFake
+      ? (Math.sin(i*.32)*.3 + .55 + Math.random()*.07)*H*.72
+      : (Math.random()*.65 + .1)*H*.82;
+    ctx.globalAlpha = .72;
+    ctx.fillRect(i*(W/88), H-h, (W/88)-1, h);
+  }
+}
+
+// ── RUN ANALYSIS ─────────────────────────────────────────────────────────
+async function runAnalysis() {
+  if (!selectedFile) return;
+  const btn = document.getElementById('runBtn');
+  const lbl = document.getElementById('runLabel');
+  btn.disabled = true; btn.classList.add('loading');
+  lbl.textContent = '⏳  Analyzing...';
+
+  document.getElementById('emptyState').style.display   = 'none';
+  document.getElementById('errorWrap').style.display    = 'none';
+  document.getElementById('resultsWrap').innerHTML      = '';
+
+  renderSteps();
+  document.getElementById('progressWrap').style.display = 'block';
+  document.getElementById('progTitle').textContent = 'Running forensic analysis...';
+  document.getElementById('waveCanvas').style.display = 'none';
+
+  try {
+    await activateStep(0, 600);
+    await activateStep(1, 800);
+    await activateStep(2, 750);
+    document.getElementById('progTitle').textContent = 'Computing heuristics...';
+    await activateStep(3, 900);
+    document.getElementById('progTitle').textContent = 'Generating verdict...';
+    await activateStep(4, 500);
+
+    // Upload & analyze
+    const formData = new FormData();
+    formData.append('file', selectedFile);
+    const res  = await fetch('/api/analyze', { method:'POST', body:formData });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Analysis failed');
+
+    drawWave(data.verdict === 'DEEPFAKE');
+    await wait(300);
+    document.getElementById('progressWrap').style.display = 'none';
+    renderResults(data);
+
+  } catch(err) {
+    document.getElementById('progressWrap').style.display = 'none';
+    const e = document.getElementById('errorWrap');
+    e.style.display = 'block';
+    e.textContent = '⚠ ' + (err.message || 'Unknown error. Please try again.');
+  }
+
+  btn.disabled = false; btn.classList.remove('loading');
+  lbl.textContent = '▶  RUN ANALYSIS';
+}
+
+// ── RENDER RESULTS ───────────────────────────────────────────────────────
+function renderResults(d) {
+  const vc = {DEEPFAKE:'fake', AUTHENTIC:'real', INCONCLUSIVE:'uncertain'};
+  const vi = {DEEPFAKE:'🚨', AUTHENTIC:'✅', INCONCLUSIVE:'⚠️'};
+  const cl = vc[d.verdict] || 'uncertain';
+
+  let html = `
+  <div class="verdict-banner vb-${cl}">
+    <div class="vb-icon">${vi[d.verdict]||'❓'}</div>
+    <div class="vb-info">
+      <div class="vb-tag">Verdict</div>
+      <div class="vb-name">${d.verdict}</div>
+      <div class="vb-conf">${d.confidence}% confidence · Risk: ${d.risk_level}</div>
+      <div class="conf-bar"><div class="conf-fill cf-${cl}" style="width:${d.confidence}%"></div></div>
+    </div>
+    <a href="/result/${d.id}" class="vb-link">Full Report →</a>
+  </div>`;
+
+  // Score cards
+  const riskCls = d.risk_level==='LOW'?'good':d.risk_level==='HIGH'||d.risk_level==='CRITICAL'?'bad':'mid';
+  html += `<div class="score-row">
+    <div class="score-card"><div class="sc-lbl">${d.media_type==='audio'?'🎙️ Audio':'🎬 Video'}</div><div class="sc-val ${cl==='real'?'good':cl==='fake'?'bad':'mid'}">${d.verdict}</div><div class="sc-sub">${d.confidence}% confidence</div></div>
+    <div class="score-card"><div class="sc-lbl">Risk Level</div><div class="sc-val ${riskCls}">${d.risk_level}</div><div class="sc-sub">Threat assessment</div></div>
+    <div class="score-card"><div class="sc-lbl">File Size</div><div class="sc-val" style="font-size:16px">${(d.file_size/1048576).toFixed(2)} MB</div><div class="sc-sub">${d.filename.split('.').pop().toUpperCase()}</div></div>
+  </div>`;
+
+  // Indicators
+  if (d.indicators?.length) {
+    html += `<div class="section-title-sm">Detection Indicators</div>
+    <div class="ind-block">${d.indicators.map(i=>`<div class="ind-row"><span class="ind-arr">›</span>${i}</div>`).join('')}</div>`;
+  }
+
+  // Metrics (if option checked)
+  if (document.getElementById('optMetrics').checked && d.metrics?.length) {
+    html += `<div class="section-title-sm">Technical Metrics</div>
+    <div class="metrics-tbl">
+      <div class="mt-head"><div>Metric</div><div>Value</div><div>Status</div></div>
+      ${d.metrics.map(m=>`<div class="mt-row"><div class="mt-key">${m.label}</div><div class="mt-val">${m.value}</div><div class="mt-flag f-${m.flag.toLowerCase()}">${m.flag}</div></div>`).join('')}
+    </div>`;
+  }
+
+  // Report (if option checked)
+  if (document.getElementById('optDetailed').checked && d.report) {
+    html += `<div class="section-title-sm">Forensic Report</div>
+    <div class="report-block"><div id="typewriteTarget"></div></div>`;
+  }
+
+  // Recommendations
+  if (document.getElementById('optRecs').checked && d.recs?.length) {
+    html += `<div class="section-title-sm">Recommendations</div>
+    <div class="recs-block">${d.recs.map((r,i)=>`<div class="rec-row"><div class="rec-num">0${i+1}</div><div>${r}</div></div>`).join('')}</div>`;
+  }
+
+  html += `<div class="disclaimer-bar">⚠ This analysis uses forensic heuristics based on file metadata. For definitive results, combine with frame-level ML deepfake detection tools.</div>`;
+
+  const wrap = document.getElementById('resultsWrap');
+  wrap.innerHTML = html;
+
+  // Typewriter
+  const tw = document.getElementById('typewriteTarget');
+  if (tw && d.report) typewrite(tw, d.report, 10);
+
+  // Animate confidence
+  setTimeout(() => {
+    document.querySelectorAll('.conf-fill').forEach(el => {
+      const w = el.style.width; el.style.width='0';
+      setTimeout(()=>el.style.width=w, 50);
+    });
+  }, 100);
+}
+
+function typewrite(el, text, speed=12) {
+  let i=0;
+  const cur = document.createElement('span');
+  cur.className='tw-cursor'; el.appendChild(cur);
+  const tick=()=>{ if(i<text.length){ cur.insertAdjacentText('beforebegin',text[i++]); setTimeout(tick,speed); } else cur.remove(); };
+  tick();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Deep Fake Audio and Video Detection{% endblock %}
+{% block content %}
+
+<div class="page-wrap">
+
+  <!-- Header -->
+  <div class="page-header">
+    <div>
+      <div class="page-label">DASHBOARD</div>
+      <h1 class="page-title">Welcome back, <span class="accent">{{ user['username'] }}</span></h1>
+      <p class="page-sub">{{ user['email'] }} · Member since {{ user['created_at'][:10] }}</p>
+    </div>
+    <a href="{{ url_for('analyze') }}" class="btn-primary">+ New Analysis</a>
+  </div>
+
+  <!-- Stats Row -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-num blue">{{ stats['total'] or 0 }}</div>
+      <div class="stat-label">Total Analyzed</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num red">{{ stats['fakes'] or 0 }}</div>
+      <div class="stat-label">Deepfakes Found</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num green">{{ stats['authentic'] or 0 }}</div>
+      <div class="stat-label">Verified Authentic</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num yellow">{{ stats['inconclusive'] or 0 }}</div>
+      <div class="stat-label">Inconclusive</div>
+    </div>
+  </div>
+
+  <!-- Recent Analyses -->
+  <div class="section-header">
+    <div class="sec-title">Recent Analyses</div>
+    <a href="{{ url_for('history') }}" class="sec-link">View all →</a>
+  </div>
+
+  {% if analyses %}
+  <div class="table-card">
+    <div class="tbl-head">
+      <div>File</div><div>Type</div><div>Verdict</div><div>Confidence</div><div>Date</div><div></div>
+    </div>
+    {% for a in analyses[:10] %}
+    <div class="tbl-row">
+      <div class="tbl-name">
+        <span class="tbl-icon">{{ '🎙️' if a['media_type'] == 'audio' else '🎬' }}</span>
+        <div>
+          <div class="tbl-fname">{{ a['filename'] }}</div>
+          <div class="tbl-fsize">{{ (a['file_size'] / 1048576)|round(2) }} MB</div>
+        </div>
+      </div>
+      <div class="tbl-type">{{ a['media_type'].upper() }}</div>
+      <div>
+        <span class="verdict-pill vp-{{ a['verdict'].lower() }}">{{ a['verdict'] }}</span>
+      </div>
+      <div class="tbl-conf conf-{{ a['verdict'].lower() }}">{{ a['confidence'] }}%</div>
+      <div class="tbl-date">{{ a['created_at'][:16].replace('T',' ') }}</div>
+      <div><a href="{{ url_for('result_detail', analysis_id=a['id']) }}" class="tbl-btn">View →</a></div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-card">
+    <div class="empty-icon">📂</div>
+    <div class="empty-title">No Analyses Yet</div>
+    <p>Upload your first audio or video file to get started.</p>
+    <a href="{{ url_for('analyze') }}" class="btn-primary" style="margin-top:16px">Start Analyzing</a>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

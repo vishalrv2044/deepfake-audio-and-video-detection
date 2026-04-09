@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Create Account — Deep Fake Audio and Video Detection{% endblock %}
+{% block content %}
+
+<div class="auth-container">
+  <div class="auth-left">
+    <div class="auth-brand">
+      <div class="auth-logo-icon">🔍</div>
+      <h1>Deep Fake Audio and Video Detection</h1>
+      <p>Create your account to start analyzing audio and video files for deepfake manipulation.</p>
+    </div>
+    <div class="auth-features">
+      <div class="af-item"><span class="af-icon">📧</span><div><strong>Gmail Required</strong><br>Only @gmail.com addresses are accepted for registration</div></div>
+      <div class="af-item"><span class="af-icon">👤</span><div><strong>Custom Username</strong><br>Choose a unique username for your profile</div></div>
+      <div class="af-item"><span class="af-icon">📁</span><div><strong>Personal History</strong><br>All your analyses are saved to your account</div></div>
+      <div class="af-item"><span class="af-icon">🆓</span><div><strong>Free to Use</strong><br>Unlimited file analysis with your account</div></div>
+    </div>
+  </div>
+
+  <div class="auth-right">
+    <div class="auth-card">
+      <div class="auth-card-header">
+        <h2>Create Account</h2>
+        <p>Register with your Gmail address</p>
+      </div>
+
+      {% if error %}
+      <div class="auth-error">⚠ {{ error }}</div>
+      {% endif %}
+
+      <form method="POST" action="{{ url_for('register') }}" class="auth-form">
+        <div class="field-group">
+          <label class="field-label">Username</label>
+          <div class="field-wrap">
+            <span class="field-icon">👤</span>
+            <input type="text" name="username" class="field-input" placeholder="Choose a username (min 3 chars)" required minlength="3" autocomplete="username"/>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Gmail Address <span class="gmail-badge">@gmail.com only</span></label>
+          <div class="field-wrap">
+            <span class="field-icon">✉</span>
+            <input type="email" name="email" class="field-input" placeholder="yourname@gmail.com" required pattern=".*@gmail\.com$" title="Must be a Gmail address" autocomplete="email"/>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Password</label>
+          <div class="field-wrap">
+            <span class="field-icon">🔑</span>
+            <input type="password" name="password" class="field-input" placeholder="At least 6 characters" required minlength="6" autocomplete="new-password"/>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Confirm Password</label>
+          <div class="field-wrap">
+            <span class="field-icon">🔑</span>
+            <input type="password" name="confirm" class="field-input" placeholder="Repeat your password" required autocomplete="new-password"/>
+          </div>
+        </div>
+
+        <div class="terms-note">
+          By creating an account you agree to use this tool for legitimate forensic research and media integrity verification only.
+        </div>
+
+        <button type="submit" class="btn-auth">Create Account</button>
+      </form>
+
+      <div class="auth-divider"><span>Already have an account?</span></div>
+      <a href="{{ url_for('login') }}" class="btn-auth-outline">Sign In</a>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

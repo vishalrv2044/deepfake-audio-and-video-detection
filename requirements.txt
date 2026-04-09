@@ -1,0 +1,14 @@
+flask>=3.0.0
+werkzeug>=3.0.0
+torch
+torchvision
+torchaudio
+opencv-python
+librosa
+soundfile
+numpy
+scipy
+pillow
+transformers
+datasets
+tqdm

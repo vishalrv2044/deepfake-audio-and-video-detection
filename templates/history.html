@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}History — Deep Fake Audio and Video Detection{% endblock %}
+{% block content %}
+<div class="page-wrap">
+  <div class="page-header">
+    <div>
+      <div class="page-label">HISTORY</div>
+      <h1 class="page-title">Analysis History</h1>
+      <p class="page-sub">All your previous deepfake detection results</p>
+    </div>
+    <a href="{{ url_for('analyze') }}" class="btn-primary">+ New Analysis</a>
+  </div>
+
+  {% if analyses %}
+  <div class="table-card">
+    <div class="tbl-head">
+      <div>File</div><div>Type</div><div>Verdict</div><div>Confidence</div><div>Risk</div><div>Date</div><div></div>
+    </div>
+    {% for a in analyses %}
+    <div class="tbl-row">
+      <div class="tbl-name">
+        <span class="tbl-icon">{{ '🎙️' if a['media_type'] == 'audio' else '🎬' }}</span>
+        <div>
+          <div class="tbl-fname">{{ a['filename'] }}</div>
+          <div class="tbl-fsize">{{ (a['file_size'] / 1048576)|round(2) }} MB</div>
+        </div>
+      </div>
+      <div class="tbl-type">{{ a['media_type'].upper() }}</div>
+      <div><span class="verdict-pill vp-{{ a['verdict'].lower() }}">{{ a['verdict'] }}</span></div>
+      <div class="tbl-conf conf-{{ a['verdict'].lower() }}">{{ a['confidence'] }}%</div>
+      <div><span class="risk-badge rb-{{ a['risk_level'].lower() }}">{{ a['risk_level'] }}</span></div>
+      <div class="tbl-date">{{ a['created_at'][:16].replace('T',' ') }}</div>
+      <div><a href="{{ url_for('result_detail', analysis_id=a['id']) }}" class="tbl-btn">View →</a></div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-card">
+    <div class="empty-icon">📂</div>
+    <div class="empty-title">No History Yet</div>
+    <p>You haven't analyzed any files yet.</p>
+    <a href="{{ url_for('analyze') }}" class="btn-primary" style="margin-top:16px;">Analyze a File</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
